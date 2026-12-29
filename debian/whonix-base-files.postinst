@@ -7,39 +7,48 @@ if [ -f /usr/libexec/helper-scripts/pre.bsh ]; then
    source /usr/libexec/helper-scripts/pre.bsh
 fi
 
-set -e
+# shellcheck source=../../../kicksecure/helper-scripts/usr/libexec/helper-scripts/has.bsh
+source /usr/libexec/helper-scripts/has.bsh
+
+set -o errexit
+set -o nounset
+set -o pipefail
+set -o errtrace
+shopt -s inherit_errexit
+shopt -s shift_verbose
+export LC_ALL=C
 
 true "
 #####################################################################
-## INFO: BEGIN: $DPKG_MAINTSCRIPT_PACKAGE $DPKG_MAINTSCRIPT_NAME $@
+## INFO: BEGIN: ${DPKG_MAINTSCRIPT_PACKAGE:-} ${DPKG_MAINTSCRIPT_NAME:-} $*
 #####################################################################
 "
 
 ## https://phabricator.whonix.org/T377
 ## Debian has no update-grub trigger yet:
 ## https://bugs.debian.org/481542
-if command -v update-grub >/dev/null 2>&1; then
+if has update-grub; then
    update-grub || \
-      echo "$DPKG_MAINTSCRIPT_PACKAGE $DPKG_MAINTSCRIPT_NAME ERROR: Running \
-'update-grub' failed with exit code $?. $DPKG_MAINTSCRIPT_PACKAGE is most \
+      printf '%s\n' "${DPKG_MAINTSCRIPT_PACKAGE:-} ${DPKG_MAINTSCRIPT_NAME:-} ERROR: Running \
+'update-grub' failed with exit code $?. ${DPKG_MAINTSCRIPT_PACKAGE:-} is most \
 likely only the trigger, not the cause. Unless you know this is not an issue, \
 you should fix running 'update-grub', otherwise your system might no longer \
 boot." >&2
 fi
 
-case "$1" in
+case "${1:-}" in
    configure)
-      true "INFO: Configuring $DPKG_MAINTSCRIPT_PACKAGE..."
+      true "INFO: Configuring ${DPKG_MAINTSCRIPT_PACKAGE:-}..."
 
-      if ischroot --default-false ; then
+      if systemd-detect-virt --chroot --quiet ; then
          ## Avoid running "hostname host" inside chroot to avoid breaking the build host.
          true 'INFO: chroot detected. Skip running "hostname host".'
       else
          true 'INFO: Working around: "sudo: unable to resolve host host"'
          if [ -f /etc/hostname ]; then
             my_host_name="$(cat "/etc/hostname")" || true
-            if [ ! "$my_host_name" = "" ]; then
-               hostname "$my_host_name" || true
+            if [ ! "${my_host_name}" = "" ]; then
+               hostname "${my_host_name}" || true
             fi
          fi
       fi
@@ -51,7 +60,7 @@ case "$1" in
       #ln -s /etc/dpkg/origins/whonix /etc/dpkg/origins/default || true
       ## 70_dpkg_origins }}
 
-      true "INFO: End configuring $DPKG_MAINTSCRIPT_PACKAGE."
+      true "INFO: End configuring ${DPKG_MAINTSCRIPT_PACKAGE:-}."
 
       ;;
 
@@ -59,7 +68,7 @@ case "$1" in
       ;;
 esac
 
-true "CI: $CI"
+true "CI: ${CI:-}"
 
 if [ "${CI:-}" = "true" ]; then
    ## config-package-dev displace of /etc/hosts broken on Travis CI.
@@ -67,19 +76,23 @@ if [ "${CI:-}" = "true" ]; then
    ## https://api.travis-ci.org/v3/job/715156029/log.txt
    ## Adding 'diversion of /etc/hosts to /etc/hosts.whonix-orig by whonix-base-files'
    ## dpkg-divert: error: unable to remove copied source file '/etc/hosts': Device or resource busy
-   set +e
+   ## style-ok: allow-errexit-toggle
+   set +o errexit
    trap "" ERR
 fi
 
 true "INFO: debhelper beginning here."
 
+## debhelper-generated snippets reference unset positional args.
+set +o nounset
 #DEBHELPER#
+set -o nounset
 
 true "INFO: Done with debhelper."
 
 true "
 #####################################################################
-## INFO: END  : $DPKG_MAINTSCRIPT_PACKAGE $DPKG_MAINTSCRIPT_NAME $@
+## INFO: END  : ${DPKG_MAINTSCRIPT_PACKAGE:-} ${DPKG_MAINTSCRIPT_NAME:-} $*
 #####################################################################
 "
 
