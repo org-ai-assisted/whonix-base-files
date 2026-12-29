@@ -40,7 +40,7 @@ case "${1:-}" in
    configure)
       true "INFO: Configuring ${DPKG_MAINTSCRIPT_PACKAGE:-}..."
 
-      if systemd-detect-virt --chroot --quiet ; then
+      if in-chroot-check ; then
          ## Avoid running "hostname host" inside chroot to avoid breaking the build host.
          true 'INFO: chroot detected. Skip running "hostname host".'
       else
