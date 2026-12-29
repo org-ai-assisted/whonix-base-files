@@ -68,19 +68,6 @@ case "${1:-}" in
       ;;
 esac
 
-true "CI: ${CI:-}"
-
-if [ "${CI:-}" = "true" ]; then
-   ## config-package-dev displace of /etc/hosts broken on Travis CI.
-   ## Therefore disabling errexit and ERR trap.
-   ## https://api.travis-ci.org/v3/job/715156029/log.txt
-   ## Adding 'diversion of /etc/hosts to /etc/hosts.whonix-orig by whonix-base-files'
-   ## dpkg-divert: error: unable to remove copied source file '/etc/hosts': Device or resource busy
-   ## style-ok: allow-errexit-toggle
-   set +o errexit
-   trap "" ERR
-fi
-
 true "INFO: debhelper beginning here."
 
 ## debhelper-generated snippets reference unset positional args.
